@@ -35,6 +35,18 @@ button:focus-visible{outline:2px solid var(--gold)}
 #grid b{display:grid;place-items:center;border-radius:6px;font-size:22px}
 #grid .p0{background-color:var(--gold);color:#000}
 #grid .p1{background-color:#4DA3FF;color:#000}
+#qtop{display:flex;justify-content:space-between;margin-bottom:12px;color:var(--gold);font-weight:700}
+#qline{display:flex;gap:8px;margin-bottom:16px}
+#qline span{flex:1;height:8px;border-radius:4px;background:var(--card)}
+#qline .now{background:var(--gold)}#qline .ok{background:#34C759}
+#qtext{font-size:19px;line-height:1.5;text-align:center;margin-bottom:16px}
+#qslots{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-bottom:16px}
+#qslots div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#qslots button{width:34px;height:42px;padding:0;border:1px solid var(--mute);border-radius:8px}
+#qslots .hint{color:var(--gold)}#qslots .bad{background:#FF453A}#qslots .good{background:#34C759;color:#000}
+#qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+#qgrid button{height:56px;padding:0;font-size:20px}
+#qgrid .used{visibility:hidden}
 </style>
 </head>
 <body>
@@ -75,6 +87,17 @@ button:focus-visible{outline:2px solid var(--gold)}
   </section>
 </main>
 
+<main>
+  <section id="quiz" hidden>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div id="qtop"><span id="coins"></span><button id="qhint"></button></div>
+    <div id="qline"><span></span><span></span><span></span></div>
+    <p id="qtext"></p>
+    <div id="qslots"></div>
+    <div id="qgrid"></div>
+  </section>
+</main>
+
 <script>
 const $ = id => document.getElementById(id);
 
@@ -86,7 +109,7 @@ const games = {
 for (const type in games) {
   games[type].forEach(name => {
     const b = document.createElement('button');
-    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots'}[name];
+    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots', 'Tamil Quiz':'quiz'}[name];
     const ready2 = !!screen;
     const label = document.createElement('span');
     label.dataset.game = name;
@@ -107,6 +130,8 @@ function show(screen) {
   $('home').hidden = screen !== 'home';
   $('game').hidden = screen !== 'game';
   $('dots').hidden = screen !== 'dots';
+  $('quiz').hidden = screen !== 'quiz';
+  if (screen === 'quiz') openQuiz();
 }
 document.querySelectorAll('.home').forEach(b => b.onclick = () => show('home'));
 
@@ -165,9 +190,9 @@ function finish(result, message) {
 
 // Tamil / English
 const text = {
-  en: {p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+  en: {coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
        soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
-  ta: {p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+  ta: {coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
        soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
 };
 const taNames = {
@@ -259,6 +284,162 @@ function dotsStatus() {
 
 $('dagain').onclick = () => { newDots(); dotsStatus(); };
 newDots();
+
+// Tamil Quiz: 3 questions a day
+const bank = {ta: `கல்லணையைக் கட்டிய சோழ மன்னன் யார்?|கரிகாலன்
+தமிழின் முதல் புதினத்தை எழுதியவர்?|வேதநாயகம் பிள்ளை
+நாதகுத்தனார் இயற்றிய காப்பியம்?|குண்டலகேசி
+பாஞ்சாலி சபதம் எழுதியவர்?|பாரதியார்
+தஞ்சைப் பெரிய கோயிலைக் கட்டியவர்?|ராஜராஜ சோழன்
+மணிமேகலையை இயற்றியவர்?|சீத்தலைச் சாத்தனார்
+தமிழ்நாட்டின் மாநில விலங்கு?|வரையாடு
+சிலப்பதிகாரத்தை இயற்றியவர்?|இளங்கோவடிகள்
+சீவக சிந்தாமணியை இயற்றியவர்?|திருத்தக்கதேவர்
+பொன்னியின் செல்வன் புதினத்தின் ஆசிரியர்?|கல்கி
+தமிழ்நாட்டின் மாநில மலர்?|செங்காந்தள்
+பெரியபுராணத்தை இயற்றியவர்?|சேக்கிழார்
+மாமல்லபுரச் சிற்பங்களை உருவாக்கிய அரச மரபு?|பல்லவர்
+கங்கை கொண்ட சோழன் என அழைக்கப்பட்டவர்?|ராஜேந்திரன்
+திருவாசகத்தை அருளியவர்?|மாணிக்கவாசகர்
+கப்பலோட்டிய தமிழன் யார்?|சிதம்பரனார்
+தேம்பாவணியை இயற்றியவர்?|வீரமாமுனிவர்
+கலிங்கத்துப்பரணி பாடியவர்?|செயங்கொண்டார்
+புரட்சிக் கவிஞர் என அழைக்கப்படுபவர்?|பாரதிதாசன்
+தமிழ்த் தாத்தா என அழைக்கப்படுபவர்?|சாமிநாத ஐயர்
+திருமந்திரத்தை இயற்றியவர்?|திருமூலர்
+காவிரி ஆறு உற்பத்தியாகும் இடம்?|தலைக்காவிரி
+சோழர்களின் புகழ்பெற்ற துறைமுக நகரம்?|பூம்புகார்
+நன்னூலை இயற்றியவர்?|பவணந்தி முனிவர்
+ஆண்டாள் பாடிய முப்பது பாடல்களின் தொகுப்பு?|திருப்பாவை
+கம்பர் தன் ராமாயணத்திற்கு வைத்த பெயர்?|இராமாவதாரம்
+மயிலுக்குப் போர்வை கொடுத்த வள்ளல்?|பேகன்
+குறிஞ்சிப்பாட்டைப் பாடியவர்?|கபிலர்
+தமிழ்நாட்டின் உயரமான சிகரம்?|தொட்டபெட்டா
+ஔவையாருக்கு நெல்லிக்கனி கொடுத்தவர்?|அதியமான்`.split('\n'), en: `Capital of Australia?|CANBERRA
+Which element has the symbol W?|TUNGSTEN
+Who discovered penicillin?|FLEMING
+Longest bone in the human body?|FEMUR
+Smallest planet in our solar system?|MERCURY
+Capital of Canada?|OTTAWA
+Hardest natural substance?|DIAMOND
+Who painted the Mona Lisa?|DA VINCI
+The study of birds?|ORNITHOLOGY
+Largest hot desert?|SAHARA
+Which organ produces insulin?|PANCREAS
+Who wrote Hamlet?|SHAKESPEARE
+Powerhouse of the cell?|MITOCHONDRIA
+Deepest ocean trench?|MARIANA
+Who wrote On the Origin of Species?|DARWIN
+Capital of Brazil?|BRASILIA
+SI unit of force?|NEWTON
+Largest internal organ?|LIVER
+Most abundant gas in the air?|NITROGEN
+First woman to win a Nobel Prize?|MARIE CURIE
+Smallest country in the world?|VATICAN CITY
+The study of fungi?|MYCOLOGY
+Who patented the telephone first?|GRAHAM BELL
+Longest river in Europe?|VOLGA
+Capital of Turkey?|ANKARA
+How do plants make their food?|PHOTOSYNTHESIS
+Indian physicist famous for light scattering?|RAMAN
+Triangle with no equal sides?|SCALENE
+Fear of heights?|ACROPHOBIA
+Country famous for the pyramids of Giza?|EGYPT`.split('\n')};
+const units = w => w.match(/[\u0B80-\u0BFF][\u0BBE-\u0BCD\u0BD7]*|[A-Z]/g);
+const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+let save = {coins:20, paid:[], prog:{}};
+try { save = JSON.parse(localStorage.getItem('quiz')) || save; } catch (e) {}
+const store = () => { try { localStorage.setItem('quiz', JSON.stringify(save)); } catch (e) {} };
+
+let key, prog, set, ans, words, tiles, slots, busy, timer;
+
+function openQuiz() {
+  clearTimeout(timer);
+  const now = new Date();
+  const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5);
+  set = day % (bank[lang].length / 3);
+  key = lang + set;
+  prog = save.prog[key];
+  if (!prog || prog.day !== day) prog = save.prog[key] = {day, i:0, h:[]};
+  loadQuestion();
+}
+
+function loadQuestion() {
+  busy = false;
+  const done = prog.i >= 3;
+  [...$('qline').children].forEach((el, n) => el.className = n < prog.i ? 'ok' : n === prog.i ? 'now' : '');
+  $('qslots').textContent = $('qgrid').textContent = '';
+  $('qhint').hidden = done;
+  $('coins').textContent = text[lang].coin + ': ' + save.coins;
+  if (done) { $('qtext').textContent = text[lang].done; return; }
+
+  const [q, a] = bank[lang][set * 3 + prog.i].split('|');
+  words = a.split(' ').map(units);
+  ans = words.flat();
+  const pool = mix(units(bank[lang].map(l => l.split('|')[1]).join('')));
+  tiles = mix(ans.concat(pool.slice(0, 16 - ans.length)));
+  slots = ans.map(() => null);
+  prog.h.forEach(p => slots[p] = tiles.findIndex((t, n) => t === ans[p] && !slots.includes(n)));
+  $('qtext').textContent = q;
+  paint();
+}
+
+function paint(state) {
+  let p = 0;
+  $('qslots').textContent = $('qgrid').textContent = '';
+  words.forEach(word => {
+    const group = document.createElement('div');
+    word.forEach(() => {
+      const n = p++, b = document.createElement('button');
+      b.textContent = slots[n] === null ? '' : tiles[slots[n]];
+      b.className = state || (prog.h.includes(n) ? 'hint' : '');
+      b.onclick = () => { if (!busy && !prog.h.includes(n)) { slots[n] = null; paint(); } };
+      group.append(b);
+    });
+    $('qslots').append(group);
+  });
+  tiles.forEach((t, n) => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.className = slots.includes(n) ? 'used' : '';
+    b.onclick = () => {
+      const empty = slots.indexOf(null);
+      if (busy || empty < 0) return;
+      slots[empty] = n;
+      check();
+    };
+    $('qgrid').append(b);
+  });
+  $('coins').textContent = text[lang].coin + ': ' + save.coins;
+  $('qhint').textContent = text[lang].hint;
+  $('qhint').disabled = save.coins < 5;
+}
+
+function check() {
+  if (slots.includes(null)) return paint();
+  if (slots.some((t, n) => tiles[t] !== ans[n])) return paint('bad');
+  busy = true;
+  prog.i++;
+  prog.h = [];
+  if (prog.i === 3 && !save.paid.includes(key)) { save.paid.push(key); save.coins += 10; }
+  store();
+  paint('good');
+  timer = setTimeout(loadQuestion, 900);
+}
+
+$('qhint').onclick = () => {
+  if (busy || save.coins < 5) return;
+  const p = ans.findIndex((a, n) => !prog.h.includes(n) && (slots[n] === null || tiles[slots[n]] !== a));
+  if (p < 0) return;
+  save.coins -= 5;
+  prog.h.push(p);
+  store();
+  slots = slots.map((t, n) => prog.h.includes(n) ? t : null);
+  slots[p] = null;
+  slots[p] = tiles.findIndex((t, n) => t === ans[p] && !slots.includes(n));
+  check();
+};
 
 $('again').onclick = newRound;
 newRound();

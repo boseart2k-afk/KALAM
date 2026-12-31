@@ -32,25 +32,25 @@ button:focus-visible{outline:2px solid var(--gold)}
 <body>
 <main>
   <section id="home">
-    <h1>களம்</h1>
+    <div class="row"><h1>களம்</h1><button id="lang" style="flex:0 0 auto"></button></div>
     <div class="row">
-      <button class="tab on" data-list="solo">Solo</button>
-      <button class="tab" data-list="two">2 Player</button>
+      <button class="tab on" data-list="solo" data-t="solo">Solo</button>
+      <button class="tab" data-list="two" data-t="two">2 Player</button>
     </div>
     <div class="list" id="solo"></div>
     <div class="list" id="two" hidden></div>
   </section>
 
   <section id="game" hidden>
-    <div class="row"><button id="back">← Home</button></div>
+    <div class="row"><button id="back" data-t="home">← Home</button></div>
     <div class="row">
-      <div class="score">Player X<b id="sx">0</b></div>
-      <div class="score">Draw<b id="sd">0</b></div>
-      <div class="score">Player O<b id="so">0</b></div>
+      <div class="score"><span data-t="px">Player X</span><b id="sx">0</b></div>
+      <div class="score"><span data-t="draw">Draw</span><b id="sd">0</b></div>
+      <div class="score"><span data-t="po">Player O</span><b id="so">0</b></div>
     </div>
     <p id="status" aria-live="polite"></p>
     <div id="board"></div>
-    <div class="row"><button class="gold" id="again">Rematch</button></div>
+    <div class="row"><button class="gold" id="again" data-t="again">Rematch</button></div>
   </section>
 </main>
 
@@ -66,10 +66,13 @@ for (const type in games) {
   games[type].forEach(name => {
     const b = document.createElement('button');
     const ready = name === 'Tic Tac Toe';
-    b.textContent = name;
+    const label = document.createElement('span');
+    label.dataset.game = name;
+    b.append(label);
     b.disabled = !ready;
     if (ready) b.onclick = () => show('game');
-    else b.append(Object.assign(document.createElement('small'), {textContent: 'Seekiram'}));
+    else b.append(Object.assign(document.createElement('small'), {textContent: ''}));
+    if (!ready) b.lastChild.dataset.t = 'soon';
     $(type).append(b);
   });
 }
@@ -87,6 +90,7 @@ $('back').onclick = () => show('home');
 // Tic Tac Toe
 const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const score = {X:0, O:0, D:0};
+let ready = false, statusKey;
 let cells, turn, over, starter = 'X';
 
 const boxes = Array.from({length:9}, (_, i) => {
@@ -105,7 +109,8 @@ function newRound() {
     b.className = '';
     b.setAttribute('aria-label', 'Box ' + (i + 1));
   });
-  $('status').textContent = 'Player ' + turn + ' turn';
+  statusKey = 'turn';
+  if (ready) setStatus('turn');
 }
 
 function play(i) {
@@ -118,12 +123,12 @@ function play(i) {
   const win = lines.find(l => l.every(n => cells[n] === turn));
   if (win) {
     win.forEach(n => boxes[n].classList.add('win'));
-    finish(turn, 'Player ' + turn + ' jeyichaachu!');
+    finish(turn, 'won');
   } else if (cells.every(Boolean)) {
-    finish('D', 'Draw!');
+    finish('D', 'tie');
   } else {
     turn = turn === 'X' ? 'O' : 'X';
-    $('status').textContent = 'Player ' + turn + ' turn';
+    setStatus('turn');
   }
 }
 
@@ -131,12 +136,51 @@ function finish(result, message) {
   over = true;
   score[result]++;
   $('s' + result.toLowerCase()).textContent = score[result];
-  $('status').textContent = message;
+  setStatus(message);
   starter = starter === 'X' ? 'O' : 'X'; // next round: other player starts
 }
 
+// Tamil / English
+const text = {
+  en: {solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+       soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
+  ta: {solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+       soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
+};
+const taNames = {
+  'Kural Korppu':'குறள் கோர்ப்பு', 'Nalezhuthu':'நாலெழுத்து', 'Kurukkezhuthu':'குறுக்கெழுத்து',
+  'Tamil Quiz':'வினாடி வினா', 'Sol Paalam':'சொல் பாலம்', 'Pada Puthir':'படப் புதிர்',
+  'Tic Tac Toe':'டிக் டாக் டோ', 'Box Making':'பெட்டி கட்டுதல்', 'Snake and Ladder Power':'பரமபதம் பவர்',
+  'Ludo Power':'லூடோ பவர்', 'Hangman':'ஹேங்மேன்', 'Chess':'சதுரங்கம்'
+};
+const enNames = {'Tamil Quiz':'Quiz'};
+let lang = 'ta';
+try { if (localStorage.getItem('lang') === 'en') lang = 'en'; } catch (e) {}
+
+function setStatus(key) {
+  statusKey = key;
+  $('status').textContent = text[lang][key](turn);
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = text[lang][el.dataset.t]);
+  document.querySelectorAll('[data-game]').forEach(el => {
+    const name = el.dataset.game;
+    el.textContent = lang === 'ta' ? taNames[name] : enNames[name] || name;
+  });
+  $('lang').textContent = lang === 'ta' ? 'English' : 'தமிழ்';
+  setStatus(statusKey);
+}
+$('lang').onclick = () => {
+  lang = lang === 'ta' ? 'en' : 'ta';
+  try { localStorage.setItem('lang', lang); } catch (e) {}
+  applyLang();
+};
+
 $('again').onclick = newRound;
 newRound();
+ready = true;
+applyLang();
 </script>
 </body>
 </html>

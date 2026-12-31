@@ -12,6 +12,11 @@
 - HTML, CSS, JavaScript + Capacitor vazhiyaa APK `[SUGGESTION]`
 - Naan coding kathukittu build panna virumburen
 
+## Language
+- Tamil / English rendum; home screen-la maaththa button
+- Nalezhuthu, Quiz maadhiri games-ku rendu language-layum thani vaarthai / kelvi
+- Thirukkural game (Kural Korppu) Tamil-la mattum; porul Tamil / English
+
 ## Coins
 - Solo games-la mattum; ore wallet, ella solo game-layum use pannalaam
 - Oru level mudhal thadava mudichaa +10; marubadi aadinaa illa

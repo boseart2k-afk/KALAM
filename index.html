@@ -47,6 +47,13 @@ button:focus-visible{outline:2px solid var(--gold)}
 #qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
 #qgrid button{height:56px;padding:0;font-size:20px}
 #qgrid .used{visibility:hidden}
+#ndia{display:grid;grid-template:repeat(3,80px)/repeat(3,80px);justify-content:center;margin:24px 0}
+#ndia button{width:64px;height:64px;margin:8px;padding:0;background:var(--gold);color:#000;transform:rotate(45deg)}
+#ndia span{display:block;transform:rotate(-45deg);font-size:24px;font-weight:700}
+#ndia .used{visibility:hidden}
+#nslots{display:flex;justify-content:center;gap:8px}
+#nslots button{width:56px;height:60px;padding:0;font-size:24px;border:1px solid var(--mute)}
+#nslots .hint{color:var(--gold)}#nslots .bad{background:#FF453A}#nslots .good{background:#34C759;color:#000}
 </style>
 </head>
 <body>
@@ -98,6 +105,16 @@ button:focus-visible{outline:2px solid var(--gold)}
   </section>
 </main>
 
+<main>
+  <section id="nal" hidden>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div class="row"><b id="ncoins"></b><button id="nhint"></button></div>
+    <p id="ninfo" class="msg"></p>
+    <div id="nslots"></div>
+    <div id="ndia"></div>
+  </section>
+</main>
+
 <script>
 const $ = id => document.getElementById(id);
 
@@ -109,7 +126,7 @@ const games = {
 for (const type in games) {
   games[type].forEach(name => {
     const b = document.createElement('button');
-    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots', 'Tamil Quiz':'quiz'}[name];
+    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots', 'Tamil Quiz':'quiz', 'Nalezhuthu':'nal'}[name];
     const ready2 = !!screen;
     const label = document.createElement('span');
     label.dataset.game = name;
@@ -132,6 +149,8 @@ function show(screen) {
   $('dots').hidden = screen !== 'dots';
   $('quiz').hidden = screen !== 'quiz';
   if (screen === 'quiz') openQuiz();
+  $('nal').hidden = screen !== 'nal';
+  if (screen === 'nal') openNal();
 }
 document.querySelectorAll('.home').forEach(b => b.onclick = () => show('home'));
 
@@ -190,9 +209,9 @@ function finish(result, message) {
 
 // Tamil / English
 const text = {
-  en: {coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+  en: {level:'Level', alldone:'All levels done. More words coming!', coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
        soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
-  ta: {coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+  ta: {level:'நிலை', alldone:'எல்லா நிலைகளும் முடிந்தன. விரைவில் புதிய சொற்கள்!', coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
        soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
 };
 const taNames = {
@@ -439,6 +458,96 @@ $('qhint').onclick = () => {
   slots[p] = null;
   slots[p] = tiles.findIndex((t, n) => t === ans[p] && !slots.includes(n));
   check();
+};
+
+// Nalezhuthu: 10 words = 1 level
+const nWords = {
+  ta: 'வானவில் விமானம் பட்டம் நண்பன் சிங்கம் தங்கம் பூக்கள் கண்ணாடி முருங்கை தக்காளி அன்னம் பந்தல் சூரியன் ஆகாயம் மின்னல் குரங்கு கப்பல் ஊஞ்சல் காகிதம் ஓவியம் இதயம் உலகம் நகரம் கிராமம் திங்கள் செவ்வாய் நாணயம் மாணவன் கோபுரம் தோட்டம்'.split(' '),
+  en: 'FISH BIRD FROG MILK JUMP DUCK KING GOLD BOOK DRUM HUMP WIND HAND DESK GIFT QUIZ PINK BELL CAKE SOFA FARM HILL SWIM GLOW BULB TWIN DARK JAZZ CUBE CLUB'.split(' ')
+};
+let nAns, nTiles, nSlots, nLocked, nBusy, nTimer;
+
+function openNal() {
+  clearTimeout(nTimer);
+  save.nal = save.nal || {ta:{i:0, h:0}, en:{i:0, h:0}};
+  loadWord();
+}
+
+function loadWord() {
+  const p = save.nal[lang], done = p.i >= nWords[lang].length;
+  nBusy = false;
+  $('nhint').hidden = done;
+  $('nslots').textContent = $('ndia').textContent = '';
+  $('ncoins').textContent = text[lang].coin + ': ' + save.coins;
+  if (done) { $('ninfo').textContent = text[lang].alldone; return; }
+  nAns = units(nWords[lang][p.i]);
+  do nTiles = mix([...nAns]); while (nTiles.join('') === nAns.join(''));
+  lockHints();
+  paintNal();
+}
+
+// first p.h letters are filled by hints
+function lockHints() {
+  nLocked = save.nal[lang].h;
+  nSlots = [null, null, null, null];
+  for (let n = 0; n < nLocked; n++) nSlots[n] = nTiles.findIndex((t, k) => t === nAns[n] && !nSlots.includes(k));
+}
+
+function paintNal(state) {
+  const p = save.nal[lang];
+  $('ninfo').textContent = text[lang].level + ' ' + (Math.floor(p.i / 10) + 1) + ' · ' + (p.i % 10 + 1) + '/10';
+  $('ncoins').textContent = text[lang].coin + ': ' + save.coins;
+  $('nhint').textContent = text[lang].hint;
+  $('nhint').disabled = save.coins < 5;
+  $('nslots').textContent = $('ndia').textContent = '';
+  nSlots.forEach((t, n) => {
+    const b = document.createElement('button');
+    b.textContent = t === null ? '' : nTiles[t];
+    b.className = state || (n < nLocked ? 'hint' : '');
+    b.onclick = () => { if (!nBusy && n >= nLocked) { nSlots[n] = null; paintNal(); } };
+    $('nslots').append(b);
+  });
+  const places = ['1/2', '2/1', '2/3', '3/2'];
+  nTiles.forEach((t, k) => {
+    const b = document.createElement('button');
+    b.style.gridArea = places[k];
+    b.className = nSlots.includes(k) ? 'used' : '';
+    b.append(Object.assign(document.createElement('span'), {textContent: t}));
+    b.onclick = () => {
+      const empty = nSlots.indexOf(null);
+      if (nBusy || empty < 0) return;
+      nSlots[empty] = k;
+      checkNal();
+    };
+    $('ndia').append(b);
+  });
+}
+
+function checkNal() {
+  if (nSlots.includes(null)) return paintNal();
+  if (nSlots.some((t, n) => nTiles[t] !== nAns[n])) return paintNal('bad');
+  nBusy = true;
+  paintNal('good');
+  const p = save.nal[lang];
+  p.i++;
+  p.h = 0;
+  const key = 'nal' + lang + (p.i / 10);
+  if (p.i % 10 === 0 && !save.paid.includes(key)) { save.paid.push(key); save.coins += 10; }
+  store();
+  $('ncoins').textContent = text[lang].coin + ': ' + save.coins;
+  nTimer = setTimeout(loadWord, 900);
+}
+
+$('nhint').onclick = () => {
+  if (nBusy || save.coins < 5) return;
+  // skip letters the player already has right at the start
+  let n = nLocked;
+  while (n < 3 && nSlots[n] !== null && nTiles[nSlots[n]] === nAns[n]) n++;
+  save.coins -= 5;
+  save.nal[lang].h = n + 1;
+  store();
+  lockHints();
+  checkNal();
 };
 
 $('again').onclick = newRound;

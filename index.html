@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalam</title>
+<style>
+:root{--bg:#000;--card:#1C1C1E;--text:#F5F5F5;--mute:#9A9A9F;--gold:#FFB300;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+main{max-width:420px;margin:auto}
+[hidden]{display:none!important}
+h1{font-size:32px;margin-bottom:16px}
+button{font:inherit;color:var(--text);background:var(--card);border:0;border-radius:12px;padding:14px;cursor:pointer}
+button:disabled{color:var(--mute);cursor:default}
+button:focus-visible{outline:2px solid var(--gold)}
+.row{display:flex;gap:10px;margin-bottom:16px}
+.row>*{flex:1}
+.tab.on,.gold{background:var(--gold);color:#000;font-weight:700}
+.list{display:grid;gap:10px}
+.list button{text-align:left;display:flex;justify-content:space-between}
+.score{background:var(--card);border-radius:12px;padding:12px;text-align:center}
+.score b{display:block;font-size:28px}
+#status{text-align:center;font-size:20px;margin-bottom:16px}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+#board button{aspect-ratio:1;padding:0;font-size:56px;font-weight:700}
+#board .x{color:var(--gold)}
+#board .win{background:var(--gold);color:#000}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>களம்</h1>
+    <div class="row">
+      <button class="tab on" data-list="solo">Solo</button>
+      <button class="tab" data-list="two">2 Player</button>
+    </div>
+    <div class="list" id="solo"></div>
+    <div class="list" id="two" hidden></div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="row"><button id="back">← Home</button></div>
+    <div class="row">
+      <div class="score">Player X<b id="sx">0</b></div>
+      <div class="score">Draw<b id="sd">0</b></div>
+      <div class="score">Player O<b id="so">0</b></div>
+    </div>
+    <p id="status" aria-live="polite"></p>
+    <div id="board"></div>
+    <div class="row"><button class="gold" id="again">Rematch</button></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Home screen list
+const games = {
+  solo: ['Kural Korppu','Nalezhuthu','Kurukkezhuthu','Tamil Quiz','Sol Paalam','Pada Puthir'],
+  two: ['Tic Tac Toe','Box Making','Snake and Ladder Power','Ludo Power','Hangman','Chess']
+};
+for (const type in games) {
+  games[type].forEach(name => {
+    const b = document.createElement('button');
+    const ready = name === 'Tic Tac Toe';
+    b.textContent = name;
+    b.disabled = !ready;
+    if (ready) b.onclick = () => show('game');
+    else b.append(Object.assign(document.createElement('small'), {textContent: 'Seekiram'}));
+    $(type).append(b);
+  });
+}
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t === tab));
+  $('solo').hidden = tab.dataset.list !== 'solo';
+  $('two').hidden = tab.dataset.list !== 'two';
+});
+function show(screen) {
+  $('home').hidden = screen !== 'home';
+  $('game').hidden = screen !== 'game';
+}
+$('back').onclick = () => show('home');
+
+// Tic Tac Toe
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const score = {X:0, O:0, D:0};
+let cells, turn, over, starter = 'X';
+
+const boxes = Array.from({length:9}, (_, i) => {
+  const b = document.createElement('button');
+  b.onclick = () => play(i);
+  $('board').append(b);
+  return b;
+});
+
+function newRound() {
+  cells = Array(9).fill('');
+  turn = starter;
+  over = false;
+  boxes.forEach((b, i) => {
+    b.textContent = '';
+    b.className = '';
+    b.setAttribute('aria-label', 'Box ' + (i + 1));
+  });
+  $('status').textContent = 'Player ' + turn + ' turn';
+}
+
+function play(i) {
+  if (over || cells[i]) return;
+  cells[i] = turn;
+  boxes[i].textContent = turn;
+  boxes[i].className = turn.toLowerCase();
+  boxes[i].setAttribute('aria-label', turn);
+
+  const win = lines.find(l => l.every(n => cells[n] === turn));
+  if (win) {
+    win.forEach(n => boxes[n].classList.add('win'));
+    finish(turn, 'Player ' + turn + ' jeyichaachu!');
+  } else if (cells.every(Boolean)) {
+    finish('D', 'Draw!');
+  } else {
+    turn = turn === 'X' ? 'O' : 'X';
+    $('status').textContent = 'Player ' + turn + ' turn';
+  }
+}
+
+function finish(result, message) {
+  over = true;
+  score[result]++;
+  $('s' + result.toLowerCase()).textContent = score[result];
+  $('status').textContent = message;
+  starter = starter === 'X' ? 'O' : 'X'; // next round: other player starts
+}
+
+$('again').onclick = newRound;
+newRound();
+</script>
+</body>
+</html>

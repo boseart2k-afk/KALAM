@@ -115,6 +115,7 @@ button:focus-visible{outline:2px solid var(--gold)}
   </section>
 </main>
 
+<img id="splash" src="splash.png" alt="" onerror="this.remove()" style="position:fixed;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9">
 <script>
 const $ = id => document.getElementById(id);
 
@@ -549,6 +550,15 @@ $('nhint').onclick = () => {
   lockHints();
   checkNal();
 };
+
+// Splash picture, then home
+setTimeout(() => { const s = $('splash'); if (s) s.hidden = true; }, 1500);
+
+// Android back button: game -> home, home -> close app
+const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+if (appPlugin) appPlugin.addListener('backButton', () => {
+  if ($('home').hidden) show('home'); else appPlugin.exitApp();
+});
 
 $('again').onclick = newRound;
 newRound();

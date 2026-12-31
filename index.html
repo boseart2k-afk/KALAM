@@ -22,11 +22,19 @@ button:focus-visible{outline:2px solid var(--gold)}
 .list button{text-align:left;display:flex;justify-content:space-between}
 .score{background:var(--card);border-radius:12px;padding:12px;text-align:center}
 .score b{display:block;font-size:28px}
-#status{text-align:center;font-size:20px;margin-bottom:16px}
+.msg{text-align:center;font-size:20px;margin-bottom:16px}
 #board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 #board button{aspect-ratio:1;padding:0;font-size:56px;font-weight:700}
 #board .x{color:var(--gold)}
 #board .win{background:var(--gold);color:#000}
+#grid{display:grid;grid-template-columns:repeat(5,20px 1fr) 20px;grid-template-rows:repeat(5,20px 1fr) 20px;aspect-ratio:1;margin-bottom:16px}
+#grid button{padding:0;border-radius:4px;background:var(--card);background-clip:content-box}
+#grid .h{border-block:7px solid transparent}
+#grid .v{border-inline:7px solid transparent}
+#grid i{background:var(--text);border-radius:50%;margin:5px}
+#grid b{display:grid;place-items:center;border-radius:6px;font-size:22px}
+#grid .p0{background-color:var(--gold);color:#000}
+#grid .p1{background-color:#4DA3FF;color:#000}
 </style>
 </head>
 <body>
@@ -42,15 +50,28 @@ button:focus-visible{outline:2px solid var(--gold)}
   </section>
 
   <section id="game" hidden>
-    <div class="row"><button id="back" data-t="home">← Home</button></div>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
     <div class="row">
       <div class="score"><span data-t="px">Player X</span><b id="sx">0</b></div>
       <div class="score"><span data-t="draw">Draw</span><b id="sd">0</b></div>
       <div class="score"><span data-t="po">Player O</span><b id="so">0</b></div>
     </div>
-    <p id="status" aria-live="polite"></p>
+    <p id="status" class="msg" aria-live="polite"></p>
     <div id="board"></div>
     <div class="row"><button class="gold" id="again" data-t="again">Rematch</button></div>
+  </section>
+</main>
+
+<main>
+  <section id="dots" hidden>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div class="row">
+      <div class="score"><span data-t="p1">Player 1</span><b id="d0">0</b></div>
+      <div class="score"><span data-t="p2">Player 2</span><b id="d1">0</b></div>
+    </div>
+    <p id="dstatus" class="msg" aria-live="polite"></p>
+    <div id="grid"></div>
+    <div class="row"><button class="gold" id="dagain" data-t="again">Rematch</button></div>
   </section>
 </main>
 
@@ -65,14 +86,15 @@ const games = {
 for (const type in games) {
   games[type].forEach(name => {
     const b = document.createElement('button');
-    const ready = name === 'Tic Tac Toe';
+    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots'}[name];
+    const ready2 = !!screen;
     const label = document.createElement('span');
     label.dataset.game = name;
     b.append(label);
-    b.disabled = !ready;
-    if (ready) b.onclick = () => show('game');
+    b.disabled = !ready2;
+    if (ready2) b.onclick = () => show(screen);
     else b.append(Object.assign(document.createElement('small'), {textContent: ''}));
-    if (!ready) b.lastChild.dataset.t = 'soon';
+    if (!ready2) b.lastChild.dataset.t = 'soon';
     $(type).append(b);
   });
 }
@@ -84,8 +106,9 @@ document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
 function show(screen) {
   $('home').hidden = screen !== 'home';
   $('game').hidden = screen !== 'game';
+  $('dots').hidden = screen !== 'dots';
 }
-$('back').onclick = () => show('home');
+document.querySelectorAll('.home').forEach(b => b.onclick = () => show('home'));
 
 // Tic Tac Toe
 const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -142,9 +165,9 @@ function finish(result, message) {
 
 // Tamil / English
 const text = {
-  en: {solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+  en: {p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
        soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
-  ta: {solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+  ta: {p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
        soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
 };
 const taNames = {
@@ -170,12 +193,72 @@ function applyLang() {
   });
   $('lang').textContent = lang === 'ta' ? 'English' : 'தமிழ்';
   setStatus(statusKey);
+  dotsStatus();
 }
 $('lang').onclick = () => {
   lang = lang === 'ta' ? 'en' : 'ta';
   try { localStorage.setItem('lang', lang); } catch (e) {}
   applyLang();
 };
+
+// Box Making (5 x 5)
+const edges = {}, squares = [];
+let dTurn, dStart = 0, dScore;
+
+for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
+  const line = (r + c) % 2 === 1;
+  const el = document.createElement(line ? 'button' : r % 2 ? 'b' : 'i');
+  if (line) {
+    el.onclick = () => draw(r, c);
+    edges[r + ',' + c] = el;
+  } else if (r % 2) squares.push({el, r, c});
+  $('grid').append(el);
+}
+const sides = q => [[q.r-1,q.c],[q.r+1,q.c],[q.r,q.c-1],[q.r,q.c+1]].map(p => edges[p.join()]);
+
+function newDots() {
+  dTurn = dStart;
+  dStart = 1 - dStart; // next round: other player starts
+  dScore = [0, 0];
+  for (const key in edges) {
+    const horizontal = key.split(',')[0] % 2 === 0;
+    edges[key].disabled = false;
+    edges[key].className = horizontal ? 'h' : 'v';
+    edges[key].setAttribute('aria-label', 'Line ' + key);
+  }
+  squares.forEach(q => { q.el.textContent = ''; q.el.className = ''; q.owner = null; });
+  $('d0').textContent = $('d1').textContent = 0;
+}
+
+function draw(r, c) {
+  const edge = edges[r + ',' + c];
+  if (edge.disabled) return;
+  edge.disabled = true;
+  edge.className += ' p' + dTurn;
+
+  let made = 0;
+  squares.forEach(q => {
+    if (q.owner === null && sides(q).every(e => e.disabled)) {
+      q.owner = dTurn;
+      q.el.textContent = dTurn + 1;
+      q.el.className = 'p' + dTurn;
+      made++;
+    }
+  });
+  dScore[dTurn] += made;
+  $('d' + dTurn).textContent = dScore[dTurn];
+  if (!made) dTurn = 1 - dTurn; // box mudicha innoru turn
+  dotsStatus();
+}
+
+function dotsStatus() {
+  const done = dScore[0] + dScore[1] === 25;
+  const player = (done ? (dScore[0] > dScore[1] ? 0 : 1) : dTurn) + 1;
+  $('dstatus').textContent = text[lang][done ? 'won' : 'turn'](lang === 'ta' ? text.ta['p' + player] : player);
+}
+
+$('dagain').onclick = () => { newDots(); dotsStatus(); };
+newDots();
 
 $('again').onclick = newRound;
 newRound();

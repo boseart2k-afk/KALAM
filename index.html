@@ -54,12 +54,35 @@ button:focus-visible{outline:2px solid var(--gold)}
 #nslots{display:flex;justify-content:center;gap:8px}
 #nslots button{width:56px;height:60px;padding:0;font-size:24px;border:1px solid var(--mute)}
 #nslots .hint{color:var(--gold)}#nslots .bad{background:#FF453A}#nslots .good{background:#34C759;color:#000}
+#hballoons svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto 12px}
+#hword{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:16px}
+#hword b{min-width:34px;padding:4px;text-align:center;font-size:24px;border-bottom:3px solid var(--mute)}
+#hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+#hgrid button{height:54px;padding:0;font-size:20px}
+#hgrid .yes{background:#34C759;color:#000}#hgrid .no{opacity:.3}
+#hinput{font:inherit;width:100%;padding:14px;margin-bottom:12px;border:0;border-radius:12px;background:var(--card);color:var(--text)}
+#logo{text-align:center;margin-bottom:16px}
+#logo svg{width:52px;height:30px;fill:var(--gold);display:block;margin:0 auto -6px}
+#logo h1{font:italic 800 58px/1 cursive;margin:0;border-bottom:5px solid var(--gold);border-radius:50%;display:inline-block;padding:0 24px 6px}
+#logo b{display:block;color:var(--gold);font-size:28px}
+#logo small{color:var(--mute);letter-spacing:2px;font-size:11px}
+#lang{display:block;margin:0 0 4px auto;padding:8px 14px;border:1px solid var(--gold)}
+.tab{border-radius:18px}
+.list .card{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:8px;border:2px solid var(--c);border-radius:16px;color:var(--text)}
+.card i{flex:0 0 64px;height:60px;display:grid;place-items:center;border-radius:12px;background:var(--c);font-size:32px;font-style:normal}
+.card div{flex:1;font-weight:700}
+.card div small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.card em{font-style:normal;font-size:11px;color:var(--mute);text-align:right}
 </style>
 </head>
 <body>
 <main>
   <section id="home">
-    <div class="row"><h1>களம்</h1><button id="lang" style="flex:0 0 auto"></button></div>
+    <button id="lang"></button>
+    <div id="logo">
+      <svg viewBox="0 0 52 30" aria-hidden="true"><path d="M8 28L4 6l13 10L26 2l9 14L48 6l-4 22z"/></svg>
+      <h1>Kalam</h1><b>களம்</b><small data-t="tag"></small>
+    </div>
     <div class="row">
       <button class="tab on" data-list="solo" data-t="solo">Solo</button>
       <button class="tab" data-list="two" data-t="two">2 Player</button>
@@ -116,6 +139,23 @@ button:focus-visible{outline:2px solid var(--gold)}
 </main>
 
 <img id="splash" src="splash.png" alt="" onerror="this.remove()" style="position:fixed;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9">
+<main>
+  <section id="hang" hidden>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div id="hsetup">
+      <input id="hinput" type="password" autocomplete="off">
+      <div class="row"><button id="hfriend" class="gold" data-t="friend">Start</button><button id="happ" data-t="random">Random</button></div>
+    </div>
+    <div id="hplay" hidden>
+      <div id="hballoons"></div>
+      <div id="hword"></div>
+      <p id="hmsg" class="msg" aria-live="polite"></p>
+      <div id="hgrid"></div>
+      <div class="row"><button id="hagain" class="gold" data-t="again">Rematch</button></div>
+    </div>
+  </section>
+</main>
+
 <script>
 const $ = id => document.getElementById(id);
 
@@ -124,19 +164,43 @@ const games = {
   solo: ['Kural Korppu','Nalezhuthu','Kurukkezhuthu','Tamil Quiz','Sol Paalam','Pada Puthir'],
   two: ['Tic Tac Toe','Box Making','Snake and Ladder Power','Ludo Power','Hangman','Chess']
 };
+// icon, card colour, English line, Tamil line
+const look = {
+  'Kural Korppu':['📜','#E08A2E','Arrange the Thirukkural words','குறள் சொற்களை வரிசைப்படுத்து'],
+  'Nalezhuthu':['🔤','#2D9CDB','Form the word from 4 letters','4 எழுத்தில் சொல் அமை'],
+  'Kurukkezhuthu':['📝','#6FCF30','Solve the crossword','குறுக்கெழுத்தை நிரப்பு'],
+  'Tamil Quiz':['❓','#9B51E0','Test your knowledge','உன் அறிவைச் சோதி'],
+  'Sol Paalam':['🌉','#E83E8C','Build a bridge with words','சொற்களால் பாலம் கட்டு'],
+  'Pada Puthir':['🧩','#14B8A6','Guess the movie or song from pictures','படங்களால் திரைப்படம், பாடல் கண்டுபிடி'],
+  'Tic Tac Toe':['❌','#2D9CDB','Three in a row','மூன்றை வரிசையாக்கு'],
+  'Box Making':['🔲','#6FCF30','Close the most boxes','அதிகப் பெட்டிகள் கட்டு'],
+  'Snake and Ladder Power':['🐍','#14B8A6','Snakes, ladders and powers','பாம்பு, ஏணி, சக்திகள்'],
+  'Ludo Power':['🎲','#E83E8C','Ludo with powers','சக்திகளுடன் லூடோ'],
+  'Hangman':['🎈','#E08A2E','Save the man','ஆளைக் காப்பாற்று'],
+  'Chess':['♞','#9B51E0','Classic chess','பாரம்பரிய சதுரங்கம்']
+};
+const screens = {'Kural Korppu':'', 'Nalezhuthu':'nal', 'Tamil Quiz':'quiz', 'Tic Tac Toe':'game', 'Box Making':'dots', 'Hangman':'hang'};
+const add = (parent, tag, content) => {
+  const el = document.createElement(tag);
+  if (content) el.textContent = content;
+  parent.append(el);
+  return el;
+};
 for (const type in games) {
   games[type].forEach(name => {
-    const b = document.createElement('button');
-    const screen = {'Tic Tac Toe':'game', 'Box Making':'dots', 'Tamil Quiz':'quiz', 'Nalezhuthu':'nal'}[name];
-    const ready2 = !!screen;
-    const label = document.createElement('span');
-    label.dataset.game = name;
-    b.append(label);
-    b.disabled = !ready2;
-    if (ready2) b.onclick = () => show(screen);
-    else b.append(Object.assign(document.createElement('small'), {textContent: ''}));
-    if (!ready2) b.lastChild.dataset.t = 'soon';
-    $(type).append(b);
+    const [icon, colour, en, ta] = look[name], screen = screens[name];
+    const card = add($(type), 'button');
+    card.className = 'card';
+    card.style.cssText = '--c:' + colour;
+    add(card, 'i', icon);
+    const middle = add(card, 'div');
+    add(middle, 'span').dataset.game = name;
+    const line = add(middle, 'small');
+    line.dataset.en = en;
+    line.dataset.ta = ta;
+    if (screen) card.onclick = () => show(screen);
+    else { card.disabled = true; add(card, 'em').dataset.t = 'soon'; }
+    if (screen) add(card, 'em', '›').style.cssText = 'font-size:24px';
   });
 }
 document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
@@ -152,6 +216,8 @@ function show(screen) {
   if (screen === 'quiz') openQuiz();
   $('nal').hidden = screen !== 'nal';
   if (screen === 'nal') openNal();
+  $('hang').hidden = screen !== 'hang';
+  if (screen === 'hang') openHang();
 }
 document.querySelectorAll('.home').forEach(b => b.onclick = () => show('home'));
 
@@ -210,9 +276,9 @@ function finish(result, message) {
 
 // Tamil / English
 const text = {
-  en: {level:'Level', alldone:'All levels done. More words coming!', coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+  en: {tag:'SOLO & 2 PLAYER GAMES', friend:"Friend's word", random:'App word', type:'Friend: type a word (3-10 letters)', bad:'Type one English word, 3-10 letters', lost:'Balloons gone! Word: ', saved:'You found it!', left:'Chances: ', level:'Level', alldone:'All levels done. More words coming!', coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
        soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
-  ta: {level:'நிலை', alldone:'எல்லா நிலைகளும் முடிந்தன. விரைவில் புதிய சொற்கள்!', coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+  ta: {tag:'தனியாக & இருவர் ஆட்டங்கள்', friend:'நண்பர் சொல்', random:'ஆப் சொல்', type:'நண்பரே, ஒரு சொல் தட்டச்சு செய்க (3-10)', bad:'ஒரு தமிழ்ச் சொல், 3-10 எழுத்துகள்', lost:'பலூன்கள் முடிந்தன! சொல்: ', saved:'கண்டுபிடித்துவிட்டீர்கள்!', left:'வாய்ப்புகள்: ', level:'நிலை', alldone:'எல்லா நிலைகளும் முடிந்தன. விரைவில் புதிய சொற்கள்!', coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
        soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
 };
 const taNames = {
@@ -236,7 +302,8 @@ function applyLang() {
     const name = el.dataset.game;
     el.textContent = lang === 'ta' ? taNames[name] : enNames[name] || name;
   });
-  $('lang').textContent = lang === 'ta' ? 'English' : 'தமிழ்';
+  document.querySelectorAll('[data-en]').forEach(el => el.textContent = el.dataset[lang]);
+  $('lang').textContent = '🌐 ' + (lang === 'ta' ? 'English' : 'தமிழ்');
   setStatus(statusKey);
   dotsStatus();
 }
@@ -559,6 +626,91 @@ const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacit
 if (appPlugin) appPlugin.addListener('backButton', () => {
   if ($('home').hidden) show('home'); else appPlugin.exitApp();
 });
+
+// Hangman: 16 letters, 6 balloons
+const hWords = {
+  ta: 'குதிரை புத்தகம் மருத்துவர் பம்பரம் மத்தளம் சக்கரம் பாலைவனம் ஆசிரியர் மண்டபம் கிணறு அருவி முயல் சங்கு தென்னை கட்டிடம் மாம்பழம் வெங்காயம் சந்திரன் கத்தரி மரங்கள்'.split(' '),
+  en: 'ELEPHANT GUITAR PLANET BRIDGE CASTLE DOCTOR GARDEN ISLAND JUNGLE KITCHEN LIBRARY MONKEY ORANGE PENCIL RABBIT SCHOOL TEMPLE VILLAGE WINDOW YELLOW'.split(' ')
+};
+let hAns, hTiles, hTried, hLeft;
+
+function openHang() {
+  $('hsetup').hidden = false;
+  $('hplay').hidden = true;
+  $('hinput').value = '';
+  $('hinput').placeholder = text[lang].type;
+}
+
+function startHang(word) {
+  hAns = units(word);
+  const need = [...new Set(hAns)];
+  const pool = mix([...new Set(units(hWords[lang].join('')))].filter(x => !need.includes(x)));
+  hTiles = mix(need.concat(pool.slice(0, 16 - need.length)));
+  hTried = [];
+  hLeft = 6;
+  $('hsetup').hidden = true;
+  $('hplay').hidden = false;
+  paintHang();
+}
+
+// man hanging from balloons: one balloon pops per wrong letter, no balloons = he falls
+function manPicture(left) {
+  let art = '';
+  for (let n = 0; n < left; n++) {
+    const x = 30 + n * 40, y = n % 2 ? 28 : 48;
+    art += `<path d="M${x} ${y + 24}L130 108" stroke="#9A9A9F" fill="none"/>
+      <ellipse cx="${x}" cy="${y}" rx="18" ry="23" fill="${n % 2 ? '#FFB300' : '#FF453A'}"/>
+      <ellipse cx="${x - 6}" cy="${y - 8}" rx="4" ry="7" fill="#fff" opacity=".45"/>`;
+  }
+  const line = (d, color, w) => `<path d="${d}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const skin = '#F1C27D', shirt = '#4DA3FF';
+  const cx = left ? 150 : 130;
+  // mouth: smile, worried, then shocked
+  const mouth = left > 3 ? `M${cx - 6} 143q6 6 12 0` : left > 1 ? `M${cx - 5} 145h10` : `M${cx - 5} 147q5 -7 10 0`;
+  let man = left
+    ? line('M134 166L130 110', shirt, 10) + line('M140 166L164 190', shirt, 10)
+    : line('M122 166L98 142M138 166L162 142', shirt, 10);
+  man += line('M119 207L108 245M141 207L152 245', '#8E8E93', 12)
+    + line('M108 247h-9M152 247h9', '#F5F5F5', 9)
+    + `<rect x="115" y="156" width="30" height="54" rx="12" fill="${shirt}"/>`
+    + `<circle cx="${left ? 130 : 130}" cy="${left ? 108 : 0}" r="${left ? 6 : 0}" fill="${skin}"/>`
+    + `<circle cx="${cx}" cy="137" r="18" fill="${skin}"/>`
+    + `<path d="M${cx - 18} 133q3 -20 20 -17q16 2 16 17q-18 -11 -36 0" fill="#3A2A1A"/>`
+    + `<circle cx="${cx - 6}" cy="136" r="2.5" fill="#000"/><circle cx="${cx + 6}" cy="136" r="2.5" fill="#000"/>`
+    + line(mouth, '#000', 2);
+  art += `<g transform="translate(0 ${left ? 0 : 20})">${man}</g>`;
+  return `<svg viewBox="0 0 260 275" role="img" aria-label="${left} balloons">${art}</svg>`;
+}
+
+function paintHang() {
+  const won = hAns.every(x => hTried.includes(x)), over = won || hLeft === 0;
+  $('hballoons').textContent = $('hword').textContent = $('hgrid').textContent = '';
+  $('hballoons').innerHTML = manPicture(hLeft);
+  hAns.forEach(x => $('hword').append(Object.assign(document.createElement('b'), {textContent: over || hTried.includes(x) ? x : ' '})));
+  hTiles.forEach(x => {
+    const b = document.createElement('button');
+    b.textContent = x;
+    b.className = hTried.includes(x) ? (hAns.includes(x) ? 'yes' : 'no') : '';
+    b.disabled = over || hTried.includes(x);
+    b.onclick = () => { hTried.push(x); if (!hAns.includes(x)) hLeft--; paintHang(); };
+    $('hgrid').append(b);
+  });
+  $('hmsg').textContent = won ? text[lang].saved : hLeft ? text[lang].left + hLeft : text[lang].lost + hAns.join('');
+}
+
+$('hfriend').onclick = () => {
+  const word = $('hinput').value.trim().toUpperCase().normalize('NFC');
+  const u = units(word) || [];
+  const right = lang === 'ta' ? /^[\u0B80-\u0BFF]+$/ : /^[A-Z]+$/;
+  if (!right.test(word) || u.length < 3 || u.length > 10) {
+    $('hinput').value = '';
+    $('hinput').placeholder = text[lang].bad;
+    return;
+  }
+  startHang(word);
+};
+$('happ').onclick = () => startHang(hWords[lang][Math.random() * hWords[lang].length | 0]);
+$('hagain').onclick = openHang;
 
 $('again').onclick = newRound;
 newRound();

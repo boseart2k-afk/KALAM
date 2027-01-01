@@ -27,7 +27,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #board button{aspect-ratio:1;padding:0;font-size:56px;font-weight:700}
 #board .x{color:var(--gold)}
 #board .win{background:var(--gold);color:#000}
-#grid{display:grid;grid-template-columns:repeat(5,20px 1fr) 20px;grid-template-rows:repeat(5,20px 1fr) 20px;aspect-ratio:1;margin-bottom:16px}
+#grid{display:grid;aspect-ratio:1;margin-bottom:16px}
 #grid button{padding:0;border-radius:4px;background:var(--card);background-clip:content-box}
 #grid .h{border-block:7px solid transparent}
 #grid .v{border-inline:7px solid transparent}
@@ -73,6 +73,9 @@ button:focus-visible{outline:2px solid var(--gold)}
 .card div{flex:1;font-weight:700}
 .card div small{display:block;color:var(--mute);font-weight:400;font-size:13px}
 .card em{font-style:normal;font-size:11px;color:var(--mute);text-align:right}
+.count{display:flex;gap:6px;margin-bottom:12px}.count button{flex:1;padding:8px}.count .on{background:var(--gold);color:#000}
+.people{display:flex;gap:6px;margin-bottom:12px}.people span{flex:1;text-align:center;padding:6px 0;border-radius:10px;background:var(--card);border-bottom:4px solid}
+#sboard svg{display:block;width:100%;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -85,7 +88,7 @@ button:focus-visible{outline:2px solid var(--gold)}
     </div>
     <div class="row">
       <button class="tab on" data-list="solo" data-t="solo">Solo</button>
-      <button class="tab" data-list="two" data-t="two">2 Player</button>
+      <button class="tab" data-list="two" data-t="two">Group</button>
     </div>
     <div class="list" id="solo"></div>
     <div class="list" id="two" hidden></div>
@@ -107,10 +110,8 @@ button:focus-visible{outline:2px solid var(--gold)}
 <main>
   <section id="dots" hidden>
     <div class="row"><button class="home" data-t="home">← Home</button></div>
-    <div class="row">
-      <div class="score"><span data-t="p1">Player 1</span><b id="d0">0</b></div>
-      <div class="score"><span data-t="p2">Player 2</span><b id="d1">0</b></div>
-    </div>
+    <div class="count"></div>
+    <div class="people" id="dscores"></div>
     <p id="dstatus" class="msg" aria-live="polite"></p>
     <div id="grid"></div>
     <div class="row"><button class="gold" id="dagain" data-t="again">Rematch</button></div>
@@ -142,10 +143,12 @@ button:focus-visible{outline:2px solid var(--gold)}
 <main>
   <section id="hang" hidden>
     <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div class="count"></div>
     <div id="hsetup">
       <input id="hinput" type="password" autocomplete="off">
       <div class="row"><button id="hfriend" class="gold" data-t="friend">Start</button><button id="happ" data-t="random">Random</button></div>
     </div>
+    <div class="people" id="hturn"></div>
     <div id="hplay" hidden>
       <div id="hballoons"></div>
       <div id="hword"></div>
@@ -153,6 +156,18 @@ button:focus-visible{outline:2px solid var(--gold)}
       <div id="hgrid"></div>
       <div class="row"><button id="hagain" class="gold" data-t="again">Rematch</button></div>
     </div>
+  </section>
+</main>
+
+<main>
+  <section id="snake" hidden>
+    <div class="row"><button class="home" data-t="home">← Home</button></div>
+    <div class="count"></div>
+    <div class="people" id="speople"></div>
+    <p id="smsg" class="msg" aria-live="polite"></p>
+    <div id="sboard"></div>
+    <div class="row" id="spick"></div>
+    <div class="row"><button id="sroll" class="gold"></button><button id="sagain" data-t="again">Rematch</button></div>
   </section>
 </main>
 
@@ -179,7 +194,7 @@ const look = {
   'Hangman':['🎈','#E08A2E','Save the man','ஆளைக் காப்பாற்று'],
   'Chess':['♞','#9B51E0','Classic chess','பாரம்பரிய சதுரங்கம்']
 };
-const screens = {'Kural Korppu':'', 'Nalezhuthu':'nal', 'Tamil Quiz':'quiz', 'Tic Tac Toe':'game', 'Box Making':'dots', 'Hangman':'hang'};
+const screens = {'Kural Korppu':'', 'Nalezhuthu':'nal', 'Tamil Quiz':'quiz', 'Tic Tac Toe':'game', 'Box Making':'dots', 'Hangman':'hang', 'Snake and Ladder Power':'snake'};
 const add = (parent, tag, content) => {
   const el = document.createElement(tag);
   if (content) el.textContent = content;
@@ -195,6 +210,7 @@ for (const type in games) {
     add(card, 'i', icon);
     const middle = add(card, 'div');
     add(middle, 'span').dataset.game = name;
+    if (type === 'two') add(middle, 'span', ' · ' + ({'Box Making':'2-6','Hangman':'2-6','Snake and Ladder Power':'2-6','Ludo Power':'2-4'}[name] || '2') + ' 👤');
     const line = add(middle, 'small');
     line.dataset.en = en;
     line.dataset.ta = ta;
@@ -218,6 +234,7 @@ function show(screen) {
   if (screen === 'nal') openNal();
   $('hang').hidden = screen !== 'hang';
   if (screen === 'hang') openHang();
+  $('snake').hidden = screen !== 'snake';
 }
 document.querySelectorAll('.home').forEach(b => b.onclick = () => show('home'));
 
@@ -276,9 +293,9 @@ function finish(result, message) {
 
 // Tamil / English
 const text = {
-  en: {tag:'SOLO & 2 PLAYER GAMES', friend:"Friend's word", random:'App word', type:'Friend: type a word (3-10 letters)', bad:'Type one English word, 3-10 letters', lost:'Balloons gone! Word: ', saved:'You found it!', left:'Chances: ', level:'Level', alldone:'All levels done. More words coming!', coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'2 Player', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
+  en: {roll:'Roll', tag:'SOLO & 2 PLAYER GAMES', friend:"Friend's word", random:'App word', type:'Friend: type a word (3-10 letters)', bad:'Type one English word, 3-10 letters', lost:'Balloons gone! Word: ', saved:'You found it!', left:'Chances: ', level:'Level', alldone:'All levels done. More words coming!', coin:'Coins', hint:'Hint (5)', done:"Today's 3 questions are done. Come back tomorrow!", p1:'Player 1', p2:'Player 2', solo:'Solo', two:'Group', home:'← Home', px:'Player X', po:'Player O', draw:'Draw', again:'Rematch',
        soon:'Coming soon', turn:p => 'Player ' + p + ' turn', won:p => 'Player ' + p + ' wins!', tie:() => 'Draw!'},
-  ta: {tag:'தனியாக & இருவர் ஆட்டங்கள்', friend:'நண்பர் சொல்', random:'ஆப் சொல்', type:'நண்பரே, ஒரு சொல் தட்டச்சு செய்க (3-10)', bad:'ஒரு தமிழ்ச் சொல், 3-10 எழுத்துகள்', lost:'பலூன்கள் முடிந்தன! சொல்: ', saved:'கண்டுபிடித்துவிட்டீர்கள்!', left:'வாய்ப்புகள்: ', level:'நிலை', alldone:'எல்லா நிலைகளும் முடிந்தன. விரைவில் புதிய சொற்கள்!', coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'இருவர்', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
+  ta: {roll:'உருட்டு', tag:'தனியாக & இருவர் ஆட்டங்கள்', friend:'நண்பர் சொல்', random:'ஆப் சொல்', type:'நண்பரே, ஒரு சொல் தட்டச்சு செய்க (3-10)', bad:'ஒரு தமிழ்ச் சொல், 3-10 எழுத்துகள்', lost:'பலூன்கள் முடிந்தன! சொல்: ', saved:'கண்டுபிடித்துவிட்டீர்கள்!', left:'வாய்ப்புகள்: ', level:'நிலை', alldone:'எல்லா நிலைகளும் முடிந்தன. விரைவில் புதிய சொற்கள்!', coin:'நாணயங்கள்', hint:'குறிப்பு (5)', done:'இன்றைய 3 கேள்விகள் முடிந்தன. நாளை வாருங்கள்!', p1:'ஆட்டக்காரர் 1', p2:'ஆட்டக்காரர் 2', solo:'தனியாக', two:'குழு', home:'← முகப்பு', px:'ஆட்டக்காரர் X', po:'ஆட்டக்காரர் O', draw:'சமநிலை', again:'மறு ஆட்டம்',
        soon:'விரைவில்', turn:p => p + ' முறை', won:p => p + ' வெற்றி!', tie:() => 'ஆட்டம் சமநிலை!'}
 };
 const taNames = {
@@ -313,64 +330,223 @@ $('lang').onclick = () => {
   applyLang();
 };
 
-// Box Making (5 x 5)
-const edges = {}, squares = [];
-let dTurn, dStart = 0, dScore;
-
-for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
-  const line = (r + c) % 2 === 1;
-  const el = document.createElement(line ? 'button' : r % 2 ? 'b' : 'i');
-  if (line) {
-    el.onclick = () => draw(r, c);
-    edges[r + ',' + c] = el;
-  } else if (r % 2) squares.push({el, r, c});
-  $('grid').append(el);
+// Group games: 2 to 6 players on one phone
+const colours = ['#FFB300','#4DA3FF','#34C759','#FF453A','#BF5AF2','#F5F5F5'];
+let players = 2;
+function people(id, values, turn) {
+  $(id).textContent = '';
+  values.forEach((v, n) => {
+    const el = document.createElement('span');
+    el.textContent = (n === turn ? '▶ ' : '') + 'P' + (n + 1) + (v === '' ? '' : ': ' + v);
+    el.style.borderColor = colours[n];
+    $(id).append(el);
+  });
 }
+
+// Box Making: 5x5 for two, 7x7 for three or more
+let edges, squares, size, dTurn, dStart = 0, dScore;
 const sides = q => [[q.r-1,q.c],[q.r+1,q.c],[q.r,q.c-1],[q.r,q.c+1]].map(p => edges[p.join()]);
 
 function newDots() {
-  dTurn = dStart;
-  dStart = 1 - dStart; // next round: other player starts
-  dScore = [0, 0];
-  for (const key in edges) {
-    const horizontal = key.split(',')[0] % 2 === 0;
-    edges[key].disabled = false;
-    edges[key].className = horizontal ? 'h' : 'v';
-    edges[key].setAttribute('aria-label', 'Line ' + key);
+  size = players > 2 ? 7 : 5;
+  const dot = size > 5 ? '16px' : '20px';
+  $('grid').style.gridTemplateColumns = $('grid').style.gridTemplateRows = `repeat(${size},${dot} 1fr) ${dot}`;
+  $('grid').textContent = '';
+  edges = {};
+  squares = [];
+  for (let r = 0; r <= size * 2; r++) for (let c = 0; c <= size * 2; c++) {
+    const line = (r + c) % 2 === 1;
+    const el = document.createElement(line ? 'button' : r % 2 ? 'b' : 'i');
+    if (line) {
+      el.className = r % 2 ? 'v' : 'h';
+      el.setAttribute('aria-label', 'Line ' + r + ',' + c);
+      el.onclick = () => draw(r, c);
+      edges[r + ',' + c] = el;
+    } else if (r % 2) squares.push({el, r, c, owner:null});
+    $('grid').append(el);
   }
-  squares.forEach(q => { q.el.textContent = ''; q.el.className = ''; q.owner = null; });
-  $('d0').textContent = $('d1').textContent = 0;
+  dTurn = dStart % players;
+  dStart++;
+  dScore = Array(players).fill(0);
 }
 
 function draw(r, c) {
   const edge = edges[r + ',' + c];
   if (edge.disabled) return;
   edge.disabled = true;
-  edge.className += ' p' + dTurn;
-
+  edge.style.backgroundColor = colours[dTurn];
   let made = 0;
   squares.forEach(q => {
     if (q.owner === null && sides(q).every(e => e.disabled)) {
       q.owner = dTurn;
       q.el.textContent = dTurn + 1;
-      q.el.className = 'p' + dTurn;
+      q.el.style.cssText = 'color:#000;background:' + colours[dTurn];
       made++;
     }
   });
   dScore[dTurn] += made;
-  $('d' + dTurn).textContent = dScore[dTurn];
-  if (!made) dTurn = 1 - dTurn; // box mudicha innoru turn
+  if (!made) dTurn = (dTurn + 1) % players; // box mudicha innoru turn
   dotsStatus();
 }
 
 function dotsStatus() {
-  const done = dScore[0] + dScore[1] === 25;
-  const player = (done ? (dScore[0] > dScore[1] ? 0 : 1) : dTurn) + 1;
-  $('dstatus').textContent = text[lang][done ? 'won' : 'turn'](lang === 'ta' ? text.ta['p' + player] : player);
+  const done = dScore.reduce((x, y) => x + y, 0) === size * size;
+  const best = Math.max(...dScore);
+  const who = done ? dScore.map((v, n) => v === best ? 'P' + (n + 1) : '').filter(Boolean).join(', ') : 'P' + (dTurn + 1);
+  people('dscores', dScore, done ? -1 : dTurn);
+  $('dstatus').textContent = text[lang][done ? 'won' : 'turn'](who);
+}
+$('dagain').onclick = () => { newDots(); dotsStatus(); };
+
+// Snake and Ladder Power
+const snakes = {17:7, 47:26, 52:29, 64:19, 87:36, 95:72, 99:54};
+const ladders = {4:25, 9:31, 21:42, 28:84, 51:67, 71:91, 80:98};
+const icons = {stone:'✊', paper:'✋', scissor:'✌'};
+let die = 1, pos, stone, power, sTurn, sWon, picking, note;
+
+function newSnake() {
+  pos = Array(players).fill(0);
+  stone = Array(players).fill(false);
+  const free = [];
+  for (let n = 2; n < 90; n++) if (!snakes[n] && !ladders[n]) free.push(n);
+  mix(free);
+  power = {};
+  free.slice(0, 12).forEach((n, k) => power[n] = ['stone','paper','scissor'][k % 3]);
+  sTurn = 0;
+  sWon = picking = false;
+  note = '';
+  paintSnake();
 }
 
-$('dagain').onclick = () => { newDots(); dotsStatus(); };
-newDots();
+// put a player on a square, then apply ladder or snake
+function land(p, n) {
+  if (ladders[n]) { n = ladders[n]; note += ' 🪜'; }
+  else if (snakes[n]) {
+    if (stone[p]) { stone[p] = false; note += ' ✊🛡'; }
+    else { n = snakes[n]; note += ' 🐍'; }
+  }
+  pos[p] = n;
+}
+
+const nextTurn = () => { if (!sWon) sTurn = (sTurn + 1) % players; };
+
+function roll(d) {
+  if (sWon || picking) return;
+  const p = sTurn;
+  die = d;
+  note = 'P' + (p + 1) + ' 🎲 ' + d;
+  if (pos[p] + d <= 100) {
+    land(p, pos[p] + d);
+    const at = pos[p], kind = power[at];
+    if (kind === 'stone' && !stone[p]) { stone[p] = true; delete power[at]; note += ' ✊'; }
+    if (kind === 'paper') { delete power[at]; note += ' ✋ +10'; land(p, at + 10); }
+    if (kind === 'scissor' && pos.some((v, n) => n !== p && v > 1)) { delete power[at]; note += ' ✌'; picking = true; }
+    sWon = pos[p] === 100;
+  }
+  if (!picking) nextTurn();
+  paintSnake();
+}
+
+function cut(target) {
+  picking = false;
+  note += ' → P' + (target + 1) + ' -10';
+  land(target, Math.max(1, pos[target] - 10));
+  nextTurn();
+  paintSnake();
+}
+
+function xy(n) {
+  const row = Math.floor((n - 1) / 10), col = (n - 1) % 10;
+  return [(row % 2 ? 9 - col : col) * 10 + 5, 95 - row * 10];
+}
+
+// real looking ladders and snakes
+function boardArt() {
+  let art = '';
+  const path = (d, colour, w, extra = '') => art += `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  for (const from in ladders) {
+    const [x, y] = xy(+from), [u, v] = xy(ladders[from]);
+    const len = Math.hypot(u - x, v - y), dx = (v - y) / len * 2.2, dy = (x - u) / len * 2.2;
+    path(`M${x + dx} ${y + dy}L${u + dx} ${v + dy}M${x - dx} ${y - dy}L${u - dx} ${v - dy}`, '#C98B4B', 1);
+    const steps = Math.round(len / 4);
+    for (let i = 1; i < steps; i++) {
+      const px = x + (u - x) * i / steps, py = y + (v - y) * i / steps;
+      path(`M${px + dx} ${py + dy}L${px - dx} ${py - dy}`, '#C98B4B', .8);
+    }
+  }
+  const skins = [['#3FAE49','#FFD54F'], ['#E5533D','#FFE0B2'], ['#8E5BD0','#E1BEE7'], ['#E0A100','#5D4037']];
+  Object.keys(snakes).forEach((from, k) => {
+    const [x, y] = xy(+from), [u, v] = xy(snakes[from]);
+    const len = Math.hypot(u - x, v - y), nx = (v - y) / len, ny = (x - u) / len;
+    const pts = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30, wave = Math.sin(t * Math.PI * 3) * 3;
+      pts.push([x + (u - x) * t + nx * wave, y + (v - y) * t + ny * wave]);
+    }
+    const [body, spots] = skins[k % 4];
+    const line = list => 'M' + list.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    path(line(pts.slice(0, 22)), body, 3);
+    path(line(pts.slice(21)), body, 1.4); // thinner tail
+    path(line(pts.slice(0, 22)), spots, 1, 'stroke-dasharray="0.1 3"');
+    // head: tongue, face, eyes, looking away from the body
+    const hx = x - (u - x) / len, hy = y - (v - y) / len;
+    path(`M${hx} ${hy}L${x - (u - x) / len * 5} ${y - (v - y) / len * 5}`, '#FF1744', .5);
+    art += `<circle cx="${hx}" cy="${hy}" r="2.6" fill="${body}"/>`;
+    for (const side of [1, -1]) art += `<circle cx="${hx + nx * side * 1.1}" cy="${hy + ny * side * 1.1}" r=".8" fill="#fff"/><circle cx="${hx + nx * side * 1.1}" cy="${hy + ny * side * 1.1}" r=".4" fill="#000"/>`;
+  });
+  return art;
+}
+
+function paintSnake() {
+  let art = '';
+  for (let n = 1; n <= 100; n++) {
+    const [x, y] = xy(n);
+    art += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="${n % 2 ? '#F3EBDD' : '#CDBBA0'}"/><text x="${x}" y="${y + 1.3}" font-size="3.6" font-weight="700" text-anchor="middle" fill="#4A3320">${n}</text>`;
+  }
+  art += boardArt();
+  // power badges go on top of snakes and ladders
+  for (const key in power) {
+    const n = +key, [x, y] = xy(n);
+    art += `<circle cx="${x + 2.8}" cy="${y - 2.8}" r="2.2" fill="#fff" stroke="#FFB300" stroke-width=".6"/><text x="${x + 2.8}" y="${y - 1.7}" font-size="3" text-anchor="middle">${icons[power[n]]}</text>`;
+  }
+  pos.forEach((n, p) => {
+    if (!n) return;
+    const [x, y] = xy(n);
+    art += `<g transform="translate(${x - 2.4 + p % 3 * 2.4} ${y + (p > 2 ? 2 : -1)})" fill="${colours[p]}" stroke="#000" stroke-width=".4"><path d="M-2.2 3.5Q-.6 1-.8-.8H.8Q.6 1 2.2 3.5Z"/><circle cy="-1.8" r="1.5"/></g>`;
+  });
+  $('sboard').innerHTML = `<svg viewBox="0 0 100 100">${art}</svg>`;
+  people('speople', pos.map((n, p) => n + (stone[p] ? ' ✊' : '')), sWon ? -1 : sTurn);
+  $('smsg').textContent = (note ? note + ' · ' : '') + text[lang][sWon ? 'won' : 'turn']('P' + (sTurn + 1));
+  const spots = [[12,12],[28,28],[28,12],[12,28],[12,20],[28,20]];
+  const faces = {1:[[20,20]], 2:spots.slice(0,2), 3:[...spots.slice(0,2),[20,20]], 4:spots.slice(0,4), 5:[...spots.slice(0,4),[20,20]], 6:spots};
+  $('sroll').innerHTML = `<svg width="44" height="44" viewBox="0 0 40 40" style="vertical-align:middle"><rect x="2" y="2" width="36" height="36" rx="8" fill="#fff"/>${faces[die].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#000"/>`).join('')}</svg> ${text[lang].roll}`;
+  $('sroll').disabled = sWon || picking;
+  $('spick').textContent = '';
+  if (picking) pos.forEach((n, p) => {
+    if (p === sTurn || n <= 1) return;
+    const button = document.createElement('button');
+    button.textContent = '✌ P' + (p + 1);
+    button.onclick = () => cut(p);
+    $('spick').append(button);
+  });
+}
+$('sroll').onclick = () => roll(1 + Math.random() * 6 | 0);
+$('sagain').onclick = newSnake;
+
+// player count buttons in all three games
+document.querySelectorAll('.count').forEach(row => {
+  for (let n = 2; n <= 6; n++) {
+    const button = document.createElement('button');
+    button.textContent = n;
+    button.dataset.n = n;
+    button.onclick = () => { players = n; startGroup(); };
+    row.append(button);
+  }
+});
+function startGroup() {
+  document.querySelectorAll('.count button').forEach(x => x.classList.toggle('on', +x.dataset.n === players));
+  newDots(); dotsStatus(); newSnake(); openHang();
+}
 
 // Tamil Quiz: 3 questions a day
 const bank = {ta: `கல்லணையைக் கட்டிய சோழ மன்னன் யார்?|கரிகாலன்
@@ -618,6 +794,8 @@ $('nhint').onclick = () => {
   checkNal();
 };
 
+startGroup();
+
 // Splash picture, then home
 setTimeout(() => { const s = $('splash'); if (s) s.hidden = true; }, 1500);
 
@@ -632,16 +810,19 @@ const hWords = {
   ta: 'குதிரை புத்தகம் மருத்துவர் பம்பரம் மத்தளம் சக்கரம் பாலைவனம் ஆசிரியர் மண்டபம் கிணறு அருவி முயல் சங்கு தென்னை கட்டிடம் மாம்பழம் வெங்காயம் சந்திரன் கத்தரி மரங்கள்'.split(' '),
   en: 'ELEPHANT GUITAR PLANET BRIDGE CASTLE DOCTOR GARDEN ISLAND JUNGLE KITCHEN LIBRARY MONKEY ORANGE PENCIL RABBIT SCHOOL TEMPLE VILLAGE WINDOW YELLOW'.split(' ')
 };
-let hAns, hTiles, hTried, hLeft;
+let hAns, hTiles, hTried, hLeft, hTurn, hCount;
 
 function openHang() {
   $('hsetup').hidden = false;
+  $('hturn').textContent = '';
   $('hplay').hidden = true;
   $('hinput').value = '';
   $('hinput').placeholder = text[lang].type;
 }
 
-function startHang(word) {
+function startHang(word, typed) {
+  hTurn = 0;
+  hCount = typed ? players - 1 : players; // the one who typed does not guess
   hAns = units(word);
   const need = [...new Set(hAns)];
   const pool = mix([...new Set(units(hWords[lang].join('')))].filter(x => !need.includes(x)));
@@ -692,10 +873,16 @@ function paintHang() {
     b.textContent = x;
     b.className = hTried.includes(x) ? (hAns.includes(x) ? 'yes' : 'no') : '';
     b.disabled = over || hTried.includes(x);
-    b.onclick = () => { hTried.push(x); if (!hAns.includes(x)) hLeft--; paintHang(); };
+    b.onclick = () => {
+      hTried.push(x);
+      if (!hAns.includes(x)) hLeft--;
+      if (!hAns.every(y => hTried.includes(y))) hTurn = (hTurn + 1) % hCount; // finisher stays shown
+      paintHang();
+    };
     $('hgrid').append(b);
   });
-  $('hmsg').textContent = won ? text[lang].saved : hLeft ? text[lang].left + hLeft : text[lang].lost + hAns.join('');
+  people('hturn', Array(hCount).fill(''), over && !won ? -1 : hTurn);
+  $('hmsg').textContent = won ? 'P' + (hTurn + 1) + ': ' + text[lang].saved : hLeft ? text[lang].left + hLeft : text[lang].lost + hAns.join('');
 }
 
 $('hfriend').onclick = () => {
@@ -707,7 +894,7 @@ $('hfriend').onclick = () => {
     $('hinput').placeholder = text[lang].bad;
     return;
   }
-  startHang(word);
+  startHang(word, true);
 };
 $('happ').onclick = () => startHang(hWords[lang][Math.random() * hWords[lang].length | 0]);
 $('hagain').onclick = openHang;
